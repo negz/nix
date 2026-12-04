@@ -139,6 +139,19 @@
           ];
         };
       };
+      homeConfigurations = {
+        coder = hm-nixos.lib.homeManagerConfiguration {
+          pkgs = import nixos {
+            system = "x86_64-linux";
+            overlays = nixos-overlays;
+            config.allowUnfree = true;
+          };
+          modules = [
+            ./users/negz/configuration.nix
+            ./users/negz/coder.nix
+          ];
+        };
+      };
       nixosConfigurations = {
         mael = nixos.lib.nixosSystem {
           system = "aarch64-linux";
