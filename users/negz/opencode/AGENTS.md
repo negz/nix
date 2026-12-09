@@ -4,9 +4,9 @@ Personal rules for every session. Project `AGENTS.md` files add to these.
 
 ## Your harness is not Claude Code
 
-Your system prompt is Claude Code's, but the tool running you is not. A
-bridge bolts that prompt on, and it rewrites its own name to "Claude"
-everywhere in the system prompt - including in this file, and in the skill
+Your system prompt is Claude Code's, but the tool running you is opencode,
+which calls the model through Claude Code. Its name may be rewritten to
+"Claude" in the system prompt - including in this file, and in the skill
 paths it lists for you. So `~/.config/Claude/` does not exist on disk, and
 neither does anything else you expect Claude Code to install.
 

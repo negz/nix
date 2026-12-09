@@ -40,27 +40,6 @@ let
   # editor always applies the AI tells rules whatever a repo ships.
   vale-config-path = "${config.xdg.configHome}/vale/.vale.ini";
 
-  # Lets opencode use my Claude subscription. opencode 2 replaced the plugin
-  # API, and no release of the bridge supports it yet
-  # (dotCipher/opencode-claude-bridge#34), so this builds my port from my fork.
-  opencode-claude-bridge = pkgs.buildNpmPackage {
-    pname = "opencode-claude-bridge";
-    version = "1.10.12-unstable-2026-10-15";
-    src = pkgs.fetchFromGitHub {
-      owner = "negz";
-      repo = "opencode-claude-bridge";
-      rev = "73daecc8c76957b5f646ebbd1c6facd7044fe5d2"; # bridge-two-far
-      hash = "sha256-efCJU9+DtwZHP64Yr3+QyFK3FAJLrXtTbAT1jkHMlzU=";
-    };
-    npmDepsHash = "sha256-HXo85Ek0GP6hoEvcwEoBvp+pP3YJHbJh5R7aGIvVOhk=";
-    doCheck = true;
-    checkPhase = ''
-      runHook preCheck
-      npm test
-      runHook postCheck
-    '';
-  };
-
   # opencode 2 accepts the lsp config below but has no language server client
   # of its own. This plugin runs the servers that config defines, and gives
   # the agent their diagnostics and an lsp tool. It's TypeScript with no
@@ -89,12 +68,6 @@ in
           theme.name = "github";
         }
       );
-
-      # The Claude bridge spoofs the Claude Code CLI version upstream, reading
-      # it from the installed `claude` (2.1.278 here). Anthropic gates Opus 5.5
-      # behind 2.1.280+, so pin the spoofed version above the gate rather than
-      # wait for nixpkgs to bump claude-code.
-      ANTHROPIC_CLI_VERSION = "2.1.280";
     };
 
     shellAliases = {
@@ -237,10 +210,10 @@ in
           # opencode loads a local plugin from a directory, not a file. It
           # imports the directory's server or index module, ignoring
           # package.json.
-          plugins = [
-            "${opencode-claude-bridge}/lib/node_modules/opencode-claude-bridge/dist"
-            "${opencode-lsp}"
-          ];
+          plugins = [ "${opencode-lsp}" ];
+          # Search through Claude Code, so searches count toward my Claude plan
+          # rather than needing a search API key.
+          websearch.provider = "claude-agent";
           mcp.servers = {
             context7 = {
               type = "remote";
@@ -368,14 +341,6 @@ in
                 diagnosticSeverity = "Info";
               };
             };
-          };
-          # Opus 5.5 rejects the block_binding field opencode injects under
-          # adaptive thinking (see anomalyco/opencode#46729). opencode only
-          # defaults to adaptive thinking when it injects that field, so turning
-          # it off needs thinking set explicitly.
-          providers.anthropic.models."claude-opus-5-5" = {
-            compatibility.supportsThinkingBlockBinding = false;
-            settings.thinking.type = "adaptive";
           };
           # opencode applies the last rule that matches. These follow its
           # defaults, which allow everything but reading .env files.
