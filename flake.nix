@@ -140,7 +140,7 @@
         };
       };
       homeConfigurations = {
-        coder = hm-nixos.lib.homeManagerConfiguration {
+        spindle = hm-nixos.lib.homeManagerConfiguration {
           pkgs = import nixos {
             system = "x86_64-linux";
             overlays = nixos-overlays;
@@ -148,7 +148,7 @@
           };
           modules = [
             ./users/negz/configuration.nix
-            ./users/negz/coder.nix
+            ./users/negz/spindle.nix
           ];
         };
       };

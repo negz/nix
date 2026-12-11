@@ -1,4 +1,4 @@
-# A Coder workspace from github.com/upbound/coder, running my user
+# spindle, my Coder workspace from github.com/upbound/coder, running my user
 # configuration standalone. The workspace's user is coder, and it serves
 # opencode itself, with its password in the same place bottle keeps it.
 { ... }:
