@@ -43,8 +43,10 @@ resource "google_compute_address" "bottle" {
 }
 
 resource "google_compute_instance" "bottle" {
-  name                      = "bottle"
-  machine_type              = "c4a-standard-8"
+  name = "bottle"
+  # Temporarily up from c4a-standard-8 for some heavy work. Go back down once
+  # it's done. Changing machine type stops and restarts the VM in place.
+  machine_type              = "c4a-standard-32"
   allow_stopping_for_update = true
 
   boot_disk {
@@ -52,10 +54,15 @@ resource "google_compute_instance" "bottle" {
       # Only needs to boot far enough for nixos-anywhere to replace it.
       image = "debian-cloud/debian-13-arm64"
       type  = "hyperdisk-balanced"
-      size  = 250
+      # Growing this resizes the disk in place, but it can't shrink. The root
+      # partition doesn't grow itself to match. After a resize, run on bottle:
+      #
+      # g=$(nix build --no-link --print-out-paths nixpkgs#cloud-utils.guest)
+      # sudo $g/bin/growpart /dev/nvme0n1 2 && sudo resize2fs /dev/nvme0n1p2
+      size = 500
 
       # Hyperdisk Balanced includes 3,000 IOPS and 140 MiB/s. Its defaults for
-      # a 250 GiB volume provision and bill for more. Changing these here
+      # a volume this size provision and bill for more. Changing these here
       # replaces the VM and its disk.
       provisioned_iops       = 3000
       provisioned_throughput = 140
