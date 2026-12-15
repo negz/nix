@@ -61,11 +61,19 @@ resource "google_compute_instance" "bottle" {
       # sudo $g/bin/growpart /dev/nvme0n1 2 && sudo resize2fs /dev/nvme0n1p2
       size = 500
 
-      # Hyperdisk Balanced includes 3,000 IOPS and 140 MiB/s. Its defaults for
-      # a volume this size provision and bill for more. Changing these here
-      # replaces the VM and its disk.
-      provisioned_iops       = 3000
-      provisioned_throughput = 140
+      # Hyperdisk Balanced includes 3,000 IOPS and 140 MiB/s, and bills for
+      # more. 140 MiB/s saturated under heavy builds. Changing these here
+      # replaces the VM and its disk, so change them online first, then make
+      # these match:
+      #
+      # gcloud compute disks update bottle --project negz-ai --zone us-west1-c \
+      #   --provisioned-iops=12000 --provisioned-throughput=1000
+      #
+      # Throughput can be at most a quarter of IOPS. The disk's performance can
+      # change once every 4 hours. Even c4a-standard-8 allows 50,000 IOPS and
+      # 1,000 MiB/s, so these needn't change with the machine type.
+      provisioned_iops       = 12000
+      provisioned_throughput = 1000
     }
   }
 

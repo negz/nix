@@ -62,6 +62,11 @@ in
         # https://kind.sigs.k8s.io/docs/user/known-issues/#pod-errors-due-to-too-many-open-files
         "fs.inotify.max_user_watches" = "524288";
         "fs.inotify.max_user_instances" = "512";
+
+        # The percentage defaults let gigabytes of dirty pages pile up on a
+        # machine this size, and anything that syncs stalls while they flush.
+        "vm.dirty_background_bytes" = 512 * 1024 * 1024;
+        "vm.dirty_bytes" = 2 * 1024 * 1024 * 1024;
       };
     };
   };
