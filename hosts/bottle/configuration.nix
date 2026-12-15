@@ -199,6 +199,21 @@ in
     };
   };
 
+  # With the gve NIC's hardware GRO on, TCP from Docker's bridge loses segments
+  # and HTTPS from containers stalls. A .link file could set this too, but one
+  # matching this NIC would replace 99-default.link for it, including naming.
+  systemd.services.disable-hw-gro = {
+    description = "Turn off hardware GRO on enp0s0";
+    requires = [ "sys-subsystem-net-devices-enp0s0.device" ];
+    after = [ "sys-subsystem-net-devices-enp0s0.device" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.ethtool}/bin/ethtool -K enp0s0 rx-gro-hw off";
+    };
+  };
+
   # The opencode server listens on loopback, and Tailscale serves it to the
   # tailnet over HTTPS at https://bottle.<tailnet>.ts.net, which gets the web
   # UI. It needs HTTPS certificates enabled for the tailnet.
