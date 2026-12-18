@@ -219,6 +219,10 @@ in
               type = "remote";
               url = "https://mcp.context7.com/mcp";
             };
+            linear = {
+              type = "remote";
+              url = "https://mcp.linear.app/mcp";
+            };
           };
           # opencode-lsp reports errors from these servers to the agent after
           # it edits a file, and gives it an lsp tool. They mirror the servers
