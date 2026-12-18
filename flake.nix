@@ -96,6 +96,14 @@
             config.allowUnfree = true;
           };
         })
+        # Home Manager wraps the unstable Neovim and plugins with
+        # pkgs.wrapNeovimUnstable. Stable's wrapper expects the desktop file
+        # Neovim used before 0.13, so it can't wrap unstable's Neovim. Take
+        # Neovim and its wrapper from unstable so they always match.
+        (final: prev: {
+          neovim-unwrapped = final.unstable.neovim-unwrapped;
+          wrapNeovimUnstable = final.unstable.wrapNeovimUnstable;
+        })
         # The guest tools want to match the Parallels Desktop version running on
         # the host. nixpkgs is still on 26.4.1, so pin 27.0.0 ourselves. Drop
         # this once nixpkgs catches up.
