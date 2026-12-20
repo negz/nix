@@ -214,6 +214,13 @@ in
           # Search through Claude Code, so searches count toward my Claude plan
           # rather than needing a search API key.
           websearch.provider = "claude-agent";
+          # Compact a 1M window at about 367K tokens, where Claude Code does by
+          # default since 2.1.334. opencode runs Claude Code with its own
+          # auto-compaction off, so this is the only threshold that applies.
+          # opencode ignores a buffer at least as large as the window, so
+          # models with a 200K window keep opencode's default, as they do in
+          # Claude Code.
+          compaction.buffer = 633000;
           mcp.servers = {
             context7 = {
               type = "remote";
