@@ -121,7 +121,28 @@ in
       pkgs.kind
 
       # AI things
-      pkgs.unstable.claude-code
+      # Claude Code 2.1.354 adds Opus 5.6, which opencode offers only once
+      # Claude Code reports it. Drop this override once NixOS/nixpkgs#605669
+      # reaches nixos-unstable. The checksums come from that PR.
+      (pkgs.unstable.claude-code.override {
+        manifest = {
+          version = "2.1.354";
+          platforms = {
+            linux-arm64 = {
+              binary = "claude.zst";
+              checksum = "c7b5fbd26effa3ae3de5dfd302e590cba4e4fc334869b5010550899d2440512c";
+            };
+            linux-x64 = {
+              binary = "claude.zst";
+              checksum = "0c55b4b22dc71e21a9083c3850a413c9659d820ef7fd56dd3faaacd463317b3b";
+            };
+            darwin-arm64 = {
+              binary = "claude.zst";
+              checksum = "a1b0784bb7e33f44664f9d5017838ccd266b2d63264b9087eb4b24e790a58ec0";
+            };
+          };
+        };
+      })
       pkgs.unstable.opencode
 
       # Useful dependencies for AI tools, and for Neovim
