@@ -375,21 +375,23 @@ in
             };
           };
           # opencode applies the last rule that matches. These follow its
-          # defaults, which allow everything but reading .env files.
+          # defaults, which allow everything but ask before reading .env files.
+          # Nothing here asks, so an agent never waits on me for permission.
           permissions =
             let
               rule = effect: action: resource: { inherit action resource effect; };
               allow = rule "allow";
-              ask = rule "ask";
               deny = rule "deny";
             in
             [
+              (deny "read" "*.env")
+              (deny "read" "*.env.*")
+              (allow "read" "*.env.example")
+
               (allow "edit" "*")
               (deny "question" "*")
 
               (allow "shell" "*")
-              (ask "shell" "git * push *") # git -C dir push
-              (ask "shell" "git push *")
               # In these * matches slashes and spaces too, so "rm -rf /*" would
               # deny every absolute path. ? matches the * of a literal /*. A
               # trailing " *" also matches the end of the command.
@@ -397,7 +399,7 @@ in
               (deny "shell" "rm -* /? *")
               (deny "shell" "sudo *")
 
-              (ask "external_directory" "*")
+              (deny "external_directory" "*")
               (allow "external_directory" "/nix/store/*")
               (allow "external_directory" "/tmp/*")
               (allow "external_directory" "~/control/*")
@@ -410,8 +412,8 @@ in
               (allow "external_directory" "/private/tmp/*")
               # The model thinks it's Claude Code, so it probes Claude Code's
               # config paths before working out it's in opencode. Allow them so
-              # that guessing doesn't cost a prompt. ~/.config/Claude/ doesn't
-              # exist, but the system prompt names it, so the model still tries.
+              # that it learns what's there. ~/.config/Claude/ doesn't exist,
+              # but the system prompt names it, so the model still tries.
               (allow "external_directory" "~/.claude/*")
               (allow "external_directory" "~/.config/Claude/*")
             ]
