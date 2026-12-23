@@ -390,10 +390,11 @@ in
               (allow "shell" "*")
               (ask "shell" "git * push *") # git -C dir push
               (ask "shell" "git push *")
-              (deny "shell" "rm -rf /*")
-              (deny "shell" "rm -fr /*")
-              (deny "shell" "rm -rf ~*")
-              (deny "shell" "rm -fr ~*")
+              # In these * matches slashes and spaces too, so "rm -rf /*" would
+              # deny every absolute path. ? matches the * of a literal /*. A
+              # trailing " *" also matches the end of the command.
+              (deny "shell" "rm -* / *")
+              (deny "shell" "rm -* /? *")
               (deny "shell" "sudo *")
 
               (ask "external_directory" "*")
@@ -413,7 +414,20 @@ in
               # exist, but the system prompt names it, so the model still tries.
               (allow "external_directory" "~/.claude/*")
               (allow "external_directory" "~/.config/Claude/*")
-            ];
+            ]
+            # Nothing under my home directory, as any argument.
+            ++
+              lib.concatMap
+                (home: [
+                  (deny "shell" "rm -rf*${home}*")
+                  (deny "shell" "rm -fr*${home}*")
+                ])
+                [
+                  " ~"
+                  " ${dirOf config.home.homeDirectory}"
+                  "$HOME"
+                  "\${HOME}"
+                ];
         };
       };
       # Global rules, loaded into every opencode session. A project's own
