@@ -273,6 +273,11 @@ in
         # By default systemd stops the whole service when the kernel OOM-kills
         # any process in it. One runaway child shouldn't stop every agent.
         OOMPolicy = "continue";
+        # Agents share one limit, so one can use most of the machine's memory
+        # and a fleet divides it. The rest is for everything else on bottle.
+        # Without the swap limit a runaway child fills zram before it's killed.
+        MemoryMax = "80%";
+        MemorySwapMax = 0;
       };
       Install.WantedBy = [ "default.target" ];
     };

@@ -50,52 +50,6 @@ let
     rev = "4a17bc8379e572ab104ec26b55f92ee9b51dce37";
     hash = "sha256-vSlq1GVtqEdqYBVZU3+UyCH5Ke4nQwY1Y9VWcoUWiu8=";
   };
-
-  # Runs zsh in its own systemd scope with a memory limit, so a runaway command
-  # dies alone rather than using up the machine's memory. It moves itself into
-  # the scope and then becomes zsh, so opencode still signals and waits for the
-  # process it started. systemd-run would do much the same, but exits if it
-  # can't start the scope. This runs zsh without a limit instead.
-  #
-  # The heaviest command I measured was golangci-lint on a large Go module with
-  # a cold cache, at about 10 GiB. Seven commands can reach a 16 GiB limit at
-  # once before they fill bottle's memory.
-  #
-  # opencode picks a shell's arguments by its name, so this has to be named zsh.
-  opencode-zsh = pkgs.writeShellScriptBin "zsh" ''
-    unit=opencode-shell-$$-$SRANDOM.scope
-    properties=(
-      PIDs au 1 $$
-      MemoryMax t ${toString (16 * 1024 * 1024 * 1024)}
-      MemorySwapMax t 0
-      # Kill only the process the kernel picks, so the rest of the command can
-      # report it.
-      OOMPolicy s continue
-      CollectMode s inactive-or-failed
-    )
-    count=5
-
-    # Stop with the opencode service, as processes in its cgroup do.
-    cgroup=$(</proc/self/cgroup)
-    if [[ $cgroup == *.service ]]; then
-      properties+=(BindsTo as 1 "''${cgroup##*/}")
-      count=6
-    fi
-
-    if ${pkgs.systemd}/bin/busctl --user --timeout=5 call \
-      org.freedesktop.systemd1 /org/freedesktop/systemd1 \
-      org.freedesktop.systemd1.Manager StartTransientUnit 'ssa(sv)a(sa(sv))' \
-      "$unit" fail "$count" "''${properties[@]}" 0 </dev/null &>/dev/null; then
-      # systemd replies before it moves this process, and anything zsh started
-      # before the move would escape the limit.
-      for ((i = 0; i < 100; i++)); do
-        [[ $(</proc/self/cgroup) == */"$unit" ]] && break
-        sleep 0.01
-      done
-    fi
-
-    exec ${pkgs.zsh}/bin/zsh "$@"
-  '';
 in
 {
   home = {
@@ -274,8 +228,6 @@ in
       "opencode/opencode.json" = {
         text = builtins.toJSON {
           "$schema" = "https://opencode.ai/config.json";
-          shell =
-            if pkgs.stdenv.hostPlatform.isLinux then "${opencode-zsh}/bin/zsh" else "${pkgs.zsh}/bin/zsh";
           # opencode loads a local plugin from a directory, not a file. It
           # imports the directory's server or index module, ignoring
           # package.json.
