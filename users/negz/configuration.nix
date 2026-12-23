@@ -499,13 +499,17 @@ in
       # whole command.
       envExtra = ''
         if [[ -n ''${OPENCODE-} ]]; then
+          # The missing command's stderr may be redirected, so keep the shell's
+          # to print to. Without cloexec a background process would hold it
+          # open. Opening it as fd 3 leaves stderr free to hide any error.
+          zmodload zsh/system
+          sysopen -a -o cloexec -u opencode_stderr /dev/fd/3 3>&2 2>/dev/null
+
           command_not_found_handler() {
             local message="$1: not installed, so this whole command was stopped.
         Run it with: nix shell nixpkgs#<package> -c $1 ...
         A project with a flake.nix provides its own tools: nix develop -c $1 ..."
-            # The missing command's stderr may be redirected. Prefer the shell's.
-            print -r -- "$message" 2>/dev/null >>/proc/$$/fd/2 ||
-              print -ru2 -- "$message"
+            print -ru ''${opencode_stderr:-2} -- "$message"
             # This runs in a subshell. opencode starts each command in its own
             # process group, but a zsh script inside one only ends itself.
             kill -TERM -- -$$ 2>/dev/null || kill -TERM $$
