@@ -403,12 +403,13 @@ in
               (allow "external_directory" "/nix/store/*")
               (allow "external_directory" "/tmp/*")
               (allow "external_directory" "~/control/*")
-              # opencode points the agent at its skills, at tool and shell
-              # output too long to return, and at its temporary directory, which
-              # macOS resolves to /private/tmp.
-              (allow "external_directory" "${config.xdg.configHome}/opencode/skills/*")
-              (allow "external_directory" "${config.xdg.dataHome}/opencode/tool-output/*")
-              (allow "external_directory" "${config.xdg.dataHome}/opencode/shell/*")
+              # opencode's own directories hold its worktrees, its skills, and
+              # tool and shell output too long to return. Agents also read its
+              # database and logs to look into opencode itself. macOS resolves
+              # its temporary directory to /private/tmp.
+              (allow "external_directory" "${config.xdg.configHome}/opencode/*")
+              (allow "external_directory" "${config.xdg.dataHome}/opencode/*")
+              (allow "external_directory" "${config.xdg.stateHome}/opencode/*")
               (allow "external_directory" "/private/tmp/*")
               # The model thinks it's Claude Code, so it probes Claude Code's
               # config paths before working out it's in opencode. Allow them so
