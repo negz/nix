@@ -270,6 +270,9 @@ in
           exec ${pkgs.unstable.opencode}/bin/opencode serve --port ${opencode-port}
         '';
         Restart = "on-failure";
+        # By default systemd stops the whole service when the kernel OOM-kills
+        # any process in it. One runaway child shouldn't stop every agent.
+        OOMPolicy = "continue";
       };
       Install.WantedBy = [ "default.target" ];
     };
