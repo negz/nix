@@ -541,6 +541,25 @@ in
           };
         }
       ];
+      # opencode's shells read .zshenv but not .zshrc, and OPENCODE is only set
+      # in them. Agents don't know to get a missing tool from Nix, and a chain
+      # of commands carries on without it. This tells them how, then ends the
+      # whole command.
+      envExtra = ''
+        if [[ -n ''${OPENCODE-} ]]; then
+          command_not_found_handler() {
+            local message="$1: not installed, so this whole command was stopped.
+        Run it with: nix shell nixpkgs#<package> -c $1 ...
+        A project with a flake.nix provides its own tools: nix develop -c $1 ..."
+            # The missing command's stderr may be redirected. Prefer the shell's.
+            print -r -- "$message" 2>/dev/null >>/proc/$$/fd/2 ||
+              print -ru2 -- "$message"
+            # This runs in a subshell. opencode starts each command in its own
+            # process group, but a zsh script inside one only ends itself.
+            kill -TERM -- -$$ 2>/dev/null || kill -TERM $$
+          }
+        fi
+      '';
       initContent = lib.mkOrder 550 ''
         P10KP="$XDG_CACHE_HOME/p10k-instant-prompt-''${(%):-%n}.zsh"; [[ ! -r "$P10KP" ]] || source "$P10KP"
       '';
